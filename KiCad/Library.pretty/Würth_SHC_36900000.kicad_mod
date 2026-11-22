@@ -1,0 +1,136 @@
+(footprint "Würth_SHC_36900000"
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(property "Reference" "REF**"
+		(at 0 -5.1 0)
+		(unlocked yes)
+		(layer "F.SilkS")
+		(uuid "0c9964ac-c868-49d0-b15a-e7dd088df4db")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.1)
+			)
+		)
+	)
+	(property "Value" "WE-SHC_36900000"
+		(at 0 4.3 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(uuid "c18a18bb-4c03-42b6-a844-4ca4dcdae765")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" "https://www.we-online.com/components/products/datasheet/36900000.pdf"
+		(at 0 0 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "26579fe4-98c0-4e4d-bb85-8bacb41e14bd")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Description" "Würth SHC Shielding Cabinet Clip"
+		(at 0 0 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "543bb59d-e1f3-4090-96cd-17288483e93e")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(attr smd)
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_rect
+		(start -3.35 -0.45)
+		(end -2.75 0.45)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(fill yes)
+		(layer "F.Cu")
+		(uuid "52fa9cd2-3bf2-428d-ba5b-bac760f35d5f")
+	)
+	(fp_rect
+		(start -2.4 -0.45)
+		(end -0.9 0.45)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(fill yes)
+		(layer "F.Cu")
+		(uuid "629beaba-19e4-44f4-9d34-80d3ef9c4482")
+	)
+	(fp_rect
+		(start -0.6 -0.45)
+		(end 0.6 0.45)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(fill yes)
+		(layer "F.Cu")
+		(uuid "e1ca1941-e467-4e5e-8ea0-ad7e7754d948")
+	)
+	(fp_rect
+		(start 0.9 -0.45)
+		(end 2.4 0.45)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(fill yes)
+		(layer "F.Cu")
+		(uuid "9f8f53c2-977f-4aa3-950c-698735e357d2")
+	)
+	(fp_rect
+		(start 2.75 -0.45)
+		(end 3.35 0.45)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(fill yes)
+		(layer "F.Cu")
+		(uuid "fce26c2e-6701-4f15-bf31-7773db5bac89")
+	)
+	(fp_line
+		(start -3.45 0)
+		(end 3.55 0)
+		(stroke
+			(width 0.1)
+			(type dash_dot)
+		)
+		(layer "F.Fab")
+		(uuid "f06c81ce-60e8-42e4-bed6-5cd0634735f1")
+	)
+	(fp_text user "${REFERENCE}"
+		(at 0 2.7 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(uuid "0bc78b6f-f6ca-450f-9510-5757a6558009")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(embedded_fonts no)
+)

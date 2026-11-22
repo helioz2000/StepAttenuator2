@@ -1,0 +1,133 @@
+(footprint "H_Wurth_WE-SHC-CLIP_36900000"
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "Shielding Cabinet Clip, body 6.5x0.8x1.28mm, https://www.we-online.com/en/components/products/datasheet/36900000?ki")
+	(tags "SMT")
+	(property "Reference" "REF**"
+		(at 0 -1.65 0)
+		(unlocked yes)
+		(layer "F.SilkS")
+		(uuid "f5214d12-ef15-44bb-a0ea-7f1df44dd4dc")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "H_Wurth_WE-SHC-CLIP_36900000"
+		(at 0 1.65 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "d651f3a5-a38d-4dac-9d00-25f05cd8b1b9")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "2bd789ed-e2af-44c6-9514-598f2e5fcc04")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "6fb91bd4-046c-4da9-a677-b700b5cc95f3")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(attr smd)
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_rect
+		(start -3.5 -0.65)
+		(end 3.5 0.65)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.CrtYd")
+		(uuid "a7b606ad-9d95-4373-929a-00b75271aeae")
+	)
+	(fp_rect
+		(start -3.25 -0.4)
+		(end 3.25 0.4)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "d945c57f-c162-4891-9ea7-fcc2062ace0f")
+	)
+	(fp_text user "${REFERENCE}"
+		(at 0 0 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(uuid "4688c29d-c8ae-4676-ab13-d8187251e97c")
+		(effects
+			(font
+				(size 0.5 0.5)
+				(thickness 0.075)
+			)
+		)
+	)
+	(pad "1" smd rect
+		(at -3.05 0)
+		(size 0.6 0.9)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "53be8be5-0c9b-4b48-a815-ea4778a5a787")
+	)
+	(pad "1" smd rect
+		(at -1.65 0)
+		(size 1.5 0.9)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "6ac41b52-9afd-4f3f-b156-d95e6170dea5")
+	)
+	(pad "1" smd rect
+		(at 0 0)
+		(size 1.2 0.9)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "dc70dee9-562a-43d8-8b50-1a0ca2677b5b")
+	)
+	(pad "1" smd rect
+		(at 1.65 0)
+		(size 1.5 0.9)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "97814b3f-a84b-4144-a1cb-2487a0fb8354")
+	)
+	(pad "1" smd rect
+		(at 3.05 0)
+		(size 0.6 0.9)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "1fcb7124-799c-4aa8-bee6-d0278b8e4e0e")
+	)
+	(embedded_fonts no)
+	(model "${KICAD10_3RD_PARTY}/KiCad-Library-master/3dmodels/SHIELDING_SMD_Wurth.3dshapes/H_Wurth_WE-SHC-CLIP_36900000.step"
+		(offset
+			(xyz 0 0 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 0)
+		)
+	)
+)
