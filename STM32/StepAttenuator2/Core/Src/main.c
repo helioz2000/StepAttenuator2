@@ -49,6 +49,8 @@
  * Service mode is now enabled with the following functions
  * B1 - Increment attenuation value by 20dB
  * B2 - Decrement attenuation value by 20dB
+ * B3 - index to next pad
+ * B4 - index to previous pad
  * To end service mode power cycle the board
  *
  */
@@ -75,8 +77,14 @@
 /* USER CODE BEGIN PD */
 #define VERSION_MAJOR 1
 #define VERSION_MINOR 0
-#define PE4312_TIME 1	// [ms] delay between signal changes on the pads
+#define RF_RELAY_LATCHING	// comment out if the RF relay is not latching
 #define SERVICE_SIGNAL_DEBOUNCE 350 // [ms] debounce time for Service Mode signals
+#define RELAY_ON 0b10
+#ifdef RF_RELAY_LATCHING
+#define RELAY_OFF 0b01
+#else
+#define RELAY_OFF 0b00
+#endif
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -88,7 +96,7 @@
 
 /* USER CODE BEGIN PV */
 
-uint8_t relay_states[2];		// Shift register output state to drive relays
+uint8_t relay_states[2] = {0,0};		// Shift register output state to drive relays
 
 // Volatile declaration for access in ISR and main program
 volatile bool Att40A_state = false;
@@ -96,8 +104,12 @@ volatile bool Att40B_state = false;
 volatile bool Att20_state = false;
 volatile bool AttStateChanged = false;
 volatile bool ServiceMode = false;				// Service mode for manual control
-volatile bool ServiceModeInc = false;			// Service mode value increment
-volatile bool ServiceModeDec = false;			// Service mode value decrement
+volatile bool ServiceModeValueInc = false;			// Service mode value increment
+volatile bool ServiceModeValueDec = false;			// Service mode value decrement
+volatile bool ServiceModePadInc = false;			// Service mode pad increment
+volatile bool ServiceModePadDec = false;			// Service mode pad decrement
+
+uint8_t ServicePad = 1;			// Select which pad is switched on/off in service mode
 
 int ServiceValue = 0;
 volatile uint32_t ServiceLast_exti_time = 0;
@@ -114,6 +126,8 @@ const bool ATTENUATOR_MATRIX[6][5] = {
     { 1, 1, 1, 0, 1},  // 80dB
     { 1, 1, 1, 1, 1}   // 100dB
 };
+
+bool ServicePadState[5] = {0,0,0,0,0};
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -146,10 +160,17 @@ int _write(int file, char *ptr, int len)
 /**
  * @brief  Print service mode selected attenuator
  */
-void print_service_mode_PE(void)
+void print_service_pad_state(void)
 {
-	printf("U7: %X U8: %X", relay_states[1], relay_states[0]);
-
+	printf("U7: %X U8: %X\r\n", relay_states[1], relay_states[0]);
+	printf("Pad1: %d Pad2: %d, Pad3: %d, Pad4:%d, Pad5: %d\r\n", ServicePadState[0], ServicePadState[1],ServicePadState[2],ServicePadState[3],ServicePadState[4]);
+  int att = 0;
+	for (int x=0; x<5; x++) {
+  	if (ServicePadState[x]) {
+  		att+=20;
+  	}
+  }
+	printf("Attenuation: %ddB\r\n", att);
 }
 
 /**
@@ -162,11 +183,18 @@ void HAL_GPIO_EXTI_ServiceMode(uint16_t GPIO_Pin){
 
   if (GPIO_Pin == ATT40A_IN_Pin)
   {
-	ServiceModeInc = true;
+	  ServiceModeValueInc = true;
   } else if (GPIO_Pin == ATT40A_OUT_Pin)
   {
-	ServiceModeDec = true;
+	  ServiceModeValueDec = true;
+  } else if (GPIO_Pin == ATT20_IN_Pin)
+  {
+	  ServiceModePadInc = true;
+  } else if (GPIO_Pin == ATT20_OUT_Pin)
+  {
+	  ServiceModePadDec = true;
   }
+
   ServiceLast_exti_time = HAL_GetTick();
 }
 
@@ -239,7 +267,7 @@ void MCU_stop()
 
 /**
   * @brief  Drive all bypass relays to their set state.
-  * @note   The relays are latched in both states and require only a short
+  * @note   If the relays are latching in both states, they require only a short
   *         pulse to drive from one position to the other
   */
 void drive_relays()
@@ -253,10 +281,55 @@ void drive_relays()
 
   // Enable outputs to drive relays
   HAL_GPIO_WritePin(OE_GPIO_Port, OE_Pin, GPIO_PIN_RESET);
-  HAL_Delay(50);	// allow replays to change state
+#ifdef RF_RELAY_LATCHING
+  HAL_Delay(10);	// allow replays to change state
   // Return outputs to High-Z (no drive)
   HAL_GPIO_WritePin(OE_GPIO_Port, OE_Pin, GPIO_PIN_SET);
+#endif
 
+}
+
+/**
+  * @brief  Set attenuator pad on / off
+  * @param padNum: Pad to change [1-5]
+  * @param state: New pad state, true = pad enabled, false = pad bypassed
+  * @retval: True on success
+  */
+bool attenuator_set_pad(uint8_t padNum, bool state)
+{
+	// check for valid pad number
+	if ((padNum < 1) || (padNum > 5)) return false;
+	uint8_t newStateBits = state ? RELAY_ON : RELAY_OFF;
+	uint8_t bitPos = 255;
+
+	// Bit position for each pad (2 bits per pad)
+	switch (padNum) {
+	case 1:
+		bitPos = 0;
+		break;
+	case 2:
+		bitPos = 2;
+		break;
+	case 3:
+		bitPos = 4;
+		break;
+	case 4:
+		bitPos = 6;
+		break;
+	case 5:		// Pad 5 is in a different byte
+		bitPos = 255;
+		break;
+	}
+	if (bitPos == 255) {	// Pad 5
+		relay_states[0] = newStateBits << 6;
+	} else {	// Pad 1 - 4
+		// Clear the 2 target bits using AND with an inverted mask (0x03 = 0b00000011)
+		relay_states[1] &= ~(0x03 << bitPos);
+		// Set the new state using OR (masking new_val with 0x03 prevents accidental overflow)
+		relay_states[1] |= ((newStateBits & 0x03) << bitPos);
+	}
+
+	return true;
 }
 
 /**
@@ -269,42 +342,19 @@ void attenuator_set_pads(int attValue) {
 	int attIndex = attValue/20;
 
 	// Attenuator Pad 5
-	if (ATTENUATOR_MATRIX[attIndex][4] == 1) {
-		relay_states[0] = 0b10000000; // U8 output state
-	} else {
-		relay_states[0] = 0b10000000; // U8 output state
-	}
-
-	// reset all outputs
-	relay_states[1] = 0b00000000; // U7 output state
+	attenuator_set_pad(5, ATTENUATOR_MATRIX[attIndex][4]);
 
 	// Attenuator Pad 4
-	if (ATTENUATOR_MATRIX[attIndex][3] == 1) {
-		relay_states[1] |= 0b00000010; // U7 output state
-	} else {
-		relay_states[1] |= 0b00000001; // U7 output state
-	}
+	attenuator_set_pad(4, ATTENUATOR_MATRIX[attIndex][3]);
 
 	// Attenuator Pad 3
-	if (ATTENUATOR_MATRIX[attIndex][2] == 1) {
-		relay_states[1] |= 0b00001000; // U7 output state
-	} else {
-		relay_states[1] |= 0b00000100; // U7 output state
-	}
+	attenuator_set_pad(3, ATTENUATOR_MATRIX[attIndex][2]);
 
 	// Attenuator Pad 2
-	if (ATTENUATOR_MATRIX[attIndex][1] == 1) {
-		relay_states[1] |= 0b00100000; // U7 output state
-	} else {
-		relay_states[1] |= 0b00010000; // U7 output state
-	}
+	attenuator_set_pad(2, ATTENUATOR_MATRIX[attIndex][1]);
 
 	// Attenuator Pad 1
-	if (ATTENUATOR_MATRIX[attIndex][0] == 1) {
-		relay_states[1] |= 0b10000000; // U7 output state
-	} else {
-		relay_states[1] |= 0b01000000; // U7 output state
-	}
+	attenuator_set_pad(1, ATTENUATOR_MATRIX[attIndex][0]);
 
 	drive_relays();
 }
@@ -370,6 +420,10 @@ int main(void)
 #ifdef DEBUG
   printf("DEBUG compile - please download release version\r\n");
 #endif
+#ifndef RF_RELAY_LATCHING
+  printf("Non-");
+#endif
+  printf("Latching RF Relay\r\n");
 
   // Check for service mode (ATT40A_IN and ATT40A_OUT activated [low])
   // Other inputs to select attenuator pad to test
@@ -393,7 +447,7 @@ int main(void)
     	  }
       }
     }
-    print_service_mode_PE();
+    print_service_pad_state();
     printf(" Service\r\n");
     HAL_Delay(200); 	// Let inputs settle.
   }
@@ -404,6 +458,7 @@ int main(void)
   /* USER CODE BEGIN WHILE */
   while (1)
   {
+  	/*
 	relay_states[0] = 0b10100000; // U8 output state
 	relay_states[1] = 0b00000101; // U7 output state
 	drive_relays();
@@ -412,7 +467,7 @@ int main(void)
 	relay_states[0] = 0b00000101; // U8 output state
 	relay_states[1] = 0b10100000; // U7 output state
 	drive_relays();
-
+*/
 	if (!ServiceMode)
 	// Normal operation mode
 	{
@@ -433,22 +488,31 @@ int main(void)
 	} else
 	// Service Mode
 	{
-	  if (ServiceModeInc) {
-	  	if (ServiceValue <= 80) ServiceValue += 20;
-	  	else ServiceValue = 100;
-	  	ServiceModeInc = false;
-	  	print_service_mode_PE();
-	  	printf(" %d.%d dB\r\n", ServiceValue/10, ServiceValue%10);
-	  	attenuator_set_pads(ServiceValue);
+	  if (ServiceModeValueInc) {
+	  	attenuator_set_pad(ServicePad, 1);
+	  	drive_relays();
+	  	printf ("Service: Pad %d ON\r\n", ServicePad);
+	  	ServicePadState[ServicePad-1] = 1;
+	  	print_service_pad_state();
 	  }
-	  if (ServiceModeDec) {
-	  	if (ServiceValue >= 20) ServiceValue -= 20;
-	  	else ServiceValue = 0;
-	  	ServiceModeDec = false;
-	  	print_service_mode_PE();
-	  	printf(" %d.%d dB\r\n", ServiceValue/10, ServiceValue%10);
-	  	attenuator_set_pads(ServiceValue);
+	  if (ServiceModeValueDec) {
+	  	attenuator_set_pad(ServicePad, 0);
+	  	drive_relays();
+	  	printf ("Service: Pad %d OFF\r\n", ServicePad);
+	  	ServicePadState[ServicePad-1] = 0;
+	  	print_service_pad_state();
 	  }
+	  if (ServiceModePadInc) {
+	  	if (ServicePad <= 4) ServicePad ++;
+	  	ServiceModePadInc = false;
+	  	printf ("Service: Pad %d selected\r\n", ServicePad);
+	  }
+	  if (ServiceModePadDec) {
+	  	if (ServicePad <= 1) ServicePad --;
+	  	ServiceModePadDec = false;
+	  	printf ("Service: Pad %d selected\r\n", ServicePad);
+	  }
+
 		HAL_Delay(10);
 	}
 
