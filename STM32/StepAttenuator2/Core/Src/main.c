@@ -47,8 +47,8 @@
  * 3) Wait for text to appear on the serial interface
  * 4) Release all buttons
  * Service mode is now enabled with the following functions
- * B1 - Increment attenuation value by 20dB
- * B2 - Decrement attenuation value by 20dB
+ * B1 - Switch pad ON (in circuit)
+ * B2 - Switch pad OFF (bypass)
  * B3 - index to next pad
  * B4 - index to previous pad
  * To end service mode power cycle the board
@@ -77,11 +77,11 @@
 /* USER CODE BEGIN PD */
 #define VERSION_MAJOR 1
 #define VERSION_MINOR 0
-#define RF_RELAY_LATCHING	// comment out if the RF relay is not latching
+#//define RF_RELAY_LATCHING	// comment out if the RF relay is not latching
 #define SERVICE_SIGNAL_DEBOUNCE 350 // [ms] debounce time for Service Mode signals
-#define RELAY_ON 0b10
+#define RELAY_ON 0b01
 #ifdef RF_RELAY_LATCHING
-#define RELAY_OFF 0b01
+#define RELAY_OFF 0b10
 #else
 #define RELAY_OFF 0b00
 #endif
@@ -163,7 +163,7 @@ int _write(int file, char *ptr, int len)
 void print_service_pad_state(void)
 {
 	printf("U7: %X U8: %X\r\n", relay_states[1], relay_states[0]);
-	printf("Pad1: %d Pad2: %d, Pad3: %d, Pad4:%d, Pad5: %d\r\n", ServicePadState[0], ServicePadState[1],ServicePadState[2],ServicePadState[3],ServicePadState[4]);
+	printf("Pad1:%d Pad2:%d, Pad3:%d, Pad4:%d, Pad5:%d\r\n", ServicePadState[0], ServicePadState[1],ServicePadState[2],ServicePadState[3],ServicePadState[4]);
   int att = 0;
 	for (int x=0; x<5; x++) {
   	if (ServicePadState[x]) {
@@ -321,7 +321,7 @@ bool attenuator_set_pad(uint8_t padNum, bool state)
 		break;
 	}
 	if (bitPos == 255) {	// Pad 5
-		relay_states[0] = newStateBits << 6;
+		relay_states[0] = newStateBits;
 	} else {	// Pad 1 - 4
 		// Clear the 2 target bits using AND with an inverted mask (0x03 = 0b00000011)
 		relay_states[1] &= ~(0x03 << bitPos);
@@ -416,7 +416,7 @@ int main(void)
   // Note OE is active LOW
   HAL_GPIO_WritePin(OE_GPIO_Port, OE_Pin, GPIO_PIN_SET);
 
-  printf("Omniphase Pty Ltd\r\nStep Attenuator V%d.%d\r\n", VERSION_MAJOR, VERSION_MINOR);
+  printf("Omniphase Pty Ltd\r\nStep Attenuator 2 V%d.%d\r\n", VERSION_MAJOR, VERSION_MINOR);
 #ifdef DEBUG
   printf("DEBUG compile - please download release version\r\n");
 #endif
@@ -448,7 +448,7 @@ int main(void)
       }
     }
     print_service_pad_state();
-    printf(" Service\r\n");
+    printf("Service Pad %d selected\r\n", ServicePad);
     HAL_Delay(200); 	// Let inputs settle.
   }
 
@@ -456,18 +456,10 @@ int main(void)
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
+
   while (1)
   {
-  	/*
-	relay_states[0] = 0b10100000; // U8 output state
-	relay_states[1] = 0b00000101; // U7 output state
-	drive_relays();
 
-	HAL_Delay(10000);
-	relay_states[0] = 0b00000101; // U8 output state
-	relay_states[1] = 0b10100000; // U7 output state
-	drive_relays();
-*/
 	if (!ServiceMode)
 	// Normal operation mode
 	{
@@ -477,7 +469,7 @@ int main(void)
 		  attenuator_set();
 		  AttStateChanged = false;
 #ifdef DEBUG
-		  printf("40dB A: %d, 20dB: %d, 40dB B: %d\r\n", Att40A_state, Att20_state, Att40B_state);
+		  printf("40dB-A: %d, 20dB: %d, 40dB-B %d\r\n", Att40A_state, Att20_state, Att40B_state);
 #endif
 		}
 #ifdef DEBUG
@@ -489,6 +481,7 @@ int main(void)
 	// Service Mode
 	{
 	  if (ServiceModeValueInc) {
+	  	ServiceModeValueInc = false;
 	  	attenuator_set_pad(ServicePad, 1);
 	  	drive_relays();
 	  	printf ("Service: Pad %d ON\r\n", ServicePad);
@@ -496,6 +489,7 @@ int main(void)
 	  	print_service_pad_state();
 	  }
 	  if (ServiceModeValueDec) {
+	  	ServiceModeValueDec = false;
 	  	attenuator_set_pad(ServicePad, 0);
 	  	drive_relays();
 	  	printf ("Service: Pad %d OFF\r\n", ServicePad);
@@ -505,24 +499,21 @@ int main(void)
 	  if (ServiceModePadInc) {
 	  	if (ServicePad <= 4) ServicePad ++;
 	  	ServiceModePadInc = false;
-	  	printf ("Service: Pad %d selected\r\n", ServicePad);
+	  	printf ("Service Pad %d selected\r\n", ServicePad);
 	  }
 	  if (ServiceModePadDec) {
-	  	if (ServicePad <= 1) ServicePad --;
+	  	if (ServicePad > 1) ServicePad --;
 	  	ServiceModePadDec = false;
-	  	printf ("Service: Pad %d selected\r\n", ServicePad);
+	  	printf ("Service Pad %d selected\r\n", ServicePad);
 	  }
 
 		HAL_Delay(10);
 	}
 
-
-
     /* USER CODE END WHILE */
 
-
     /* USER CODE BEGIN 3 */
-  }
+  }  // while
   /* USER CODE END 3 */
 }
 

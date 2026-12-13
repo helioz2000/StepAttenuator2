@@ -57,6 +57,8 @@ void Error_Handler(void);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
+#define TestQ_Pin GPIO_PIN_2
+#define TestQ_GPIO_Port GPIOA
 #define RCLK_Pin GPIO_PIN_4
 #define RCLK_GPIO_Port GPIOA
 #define OE_Pin GPIO_PIN_6
@@ -70,8 +72,6 @@ void Error_Handler(void);
 #define ATT20_IN_Pin GPIO_PIN_2
 #define ATT20_IN_GPIO_Port GPIOB
 #define ATT20_IN_EXTI_IRQn EXTI2_3_IRQn
-#define C05_Pin GPIO_PIN_11
-#define C05_GPIO_Port GPIOA
 #define ATT20_OUT_Pin GPIO_PIN_3
 #define ATT20_OUT_GPIO_Port GPIOB
 #define ATT20_OUT_EXTI_IRQn EXTI2_3_IRQn
